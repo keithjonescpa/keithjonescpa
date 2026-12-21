@@ -5,6 +5,7 @@ Verifies the working tree against the canonical facts in CLAUDE.md.
 Run from the repository root; exits non-zero on any violation so CI
 blocks the merge.
 """
+import html
 import json
 import re
 import sys
@@ -49,6 +50,7 @@ CASE_COUNT_RE = re.compile(
     r"\b(?:over\s+)?\d[\d,]*\+?\s+(?:[A-Za-z][\w&.-]*\s+){0,4}cases?\b",
     re.I,
 )
+EA_CLAIM_RE = re.compile(r"\benrolled[\s\-]+agents?\b", re.I)
 TEXT_GLOBS = ["*.html", "js/*.js", "css/*.css", "*.md", "*.xml", "*.txt"]
 
 failures = []
@@ -75,9 +77,13 @@ for f in text_files():
         fail(f"{f.name}: non-canonical www hostname present")
     if ("$15M+" in body or "70%+" in body or CASE_COUNT_RE.search(body)) and DISCLAIMER not in body.lower():
         fail(f"{f.name}: results claim without no-guarantee disclaimer")
-    # Keith is a CPA, not an Enrolled Agent; never claim a credential he does not hold.
-    if re.search(r"\benrolled\s+agent\b", body, re.I):
-        fail(f"{f.name}: 'Enrolled Agent' credential claim present")
+    # Keith is a CPA, not an EA: published files must never claim that credential.
+    # Check the visible text (tags stripped, entities decoded) so line breaks,
+    # inline tags, &nbsp; and plurals cannot slip past. Notes in *.md are exempt.
+    if f.suffix != ".md":
+        visible = html.unescape(re.sub(r"<[^>]+>", " ", body))
+        if EA_CLAIM_RE.search(visible):
+            fail(f"{f.name}: 'Enrolled Agent' credential claim present")
     if "™," in body:
         fail(f"{f.name}: comma immediately after ™ — list marks one per line instead")
     for m in re.finditer(re.escape(TAGLINE), body, re.I):
