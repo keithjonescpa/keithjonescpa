@@ -75,6 +75,9 @@ for f in text_files():
         fail(f"{f.name}: non-canonical www hostname present")
     if ("$15M+" in body or "70%+" in body or CASE_COUNT_RE.search(body)) and DISCLAIMER not in body.lower():
         fail(f"{f.name}: results claim without no-guarantee disclaimer")
+    # Keith is a CPA, not an Enrolled Agent; never claim a credential he does not hold.
+    if re.search(r"\benrolled\s+agent\b", body, re.I):
+        fail(f"{f.name}: 'Enrolled Agent' credential claim present")
     if "™," in body:
         fail(f"{f.name}: comma immediately after ™ — list marks one per line instead")
     for m in re.finditer(re.escape(TAGLINE), body, re.I):
