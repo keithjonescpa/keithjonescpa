@@ -1,0 +1,13 @@
+# Single-page PPC landing site (2026-12-21): retired pages go to the main page.
+/about                         /  301
+/about.html                    /  301
+/contact                       /  301
+/contact.html                  /  301
+/services                      /  301
+/services.html                 /  301
+/resource                      /  301
+/resource.html                 /  301
+/tax-insider                   /  301
+/tax-insider.html              /  301
+/irs-garnishment-calculator    /  301
+/irs-garnishment-calculator.html  /  301
