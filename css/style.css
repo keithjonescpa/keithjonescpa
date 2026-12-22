@@ -177,6 +177,7 @@ main{ display:block; }
 .footer-inner p{ max-width:860px; margin:0 auto 12px; }
 .footer-inner a.phone{ color:#ffffff; font-weight:700; }
 .footer-inner a.license{ color:#ffffff; text-decoration:underline; }
+.footer-inner a.privacy{ color:#e6e9f0; text-decoration:underline; }
 .footer-lockup{ display:flex; flex-direction:column; gap:2px; font-size:14px; }
 .footer-name{ font-family:var(--font-heading); font-size:18px; font-weight:700; color:var(--gold); }
 .footer-fine{ font-size:12px; color:#b6bfcc; }
