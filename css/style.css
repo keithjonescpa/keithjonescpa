@@ -26,6 +26,9 @@
   --teal: #0F4C56;
   --teal-deep: #0b3a42;
   --gold: #C6A25C;
+  /* Gold lightened for small text on teal: #C6A25C there is 3.99:1, below
+     WCAG AA 4.5:1; #D4B270 is 4.75:1 (6.13:1 on dark-mode teal). */
+  --gold-on-teal: #D4B270;
   --navy: #101827;
   --ivory: #F8F4EB;
 
@@ -123,7 +126,7 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible{ outline:3px solid va
 /* Hero */
 .hero{ background:var(--color-brand); color:var(--color-text-on-brand); padding:56px 20px 0; }
 .hero-inner{ max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1.5fr 1fr; gap:40px; align-items:center; }
-.eyebrow{ color:var(--gold); text-transform:uppercase; letter-spacing:.1em; font-size:13px; font-weight:700; margin-bottom:14px; }
+.eyebrow{ color:var(--gold-on-teal); text-transform:uppercase; letter-spacing:.1em; font-size:13px; font-weight:700; margin-bottom:14px; }
 .hero-copy{ min-width:0; }
 .lead{ font-size:18px; color:var(--color-hero-muted); max-width:640px; margin-bottom:24px; }
 .hero-note{ font-size:14px; color:var(--color-hero-muted); margin-top:14px; }

@@ -6,8 +6,12 @@
   // Google Ads click IDs and UTM tags on the landing URL are appended to every
   // booking link so the consultation booking can be attributed to the campaign.
   // Only these marketing parameters are forwarded; nothing else in the URL is.
+  // hsa_* are the HubSpot ads auto-tracking parameters; carrying them lets the
+  // HubSpot-hosted booking page see the same ad, campaign and keyword IDs.
   var FORWARD = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium',
-    'utm_campaign', 'utm_term', 'utm_content'];
+    'utm_campaign', 'utm_term', 'utm_content',
+    'hsa_acc', 'hsa_cam', 'hsa_grp', 'hsa_ad', 'hsa_src', 'hsa_tgt',
+    'hsa_kw', 'hsa_mt', 'hsa_net', 'hsa_ver'];
   var incoming = new URLSearchParams(window.location.search);
   var carry = [];
   FORWARD.forEach(function (key) {
