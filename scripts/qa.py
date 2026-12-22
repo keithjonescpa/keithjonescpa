@@ -292,6 +292,27 @@ else:
         fail('wrangler.jsonc: assets.not_found_handling must be "404-page", '
              "otherwise Cloudflare returns a bare 404 and 404.html is never served")
 
+# The CSP may name only Google's ad-tag hosts beyond 'self' (Google tag
+# approved by Keith 2026-12-22), and never re-enable inline or eval'd script.
+ALLOWED_CSP_HOSTS = {
+    "https://www.googletagmanager.com", "https://www.googleadservices.com",
+    "https://googleads.g.doubleclick.net", "https://www.google.com",
+    "https://td.doubleclick.net",
+}
+headers_file = ROOT / "_headers"
+csp_lines = [l for l in headers_file.read_text(encoding="utf-8").splitlines()
+             if l.strip().lower().startswith("content-security-policy:")]
+if len(csp_lines) != 1:
+    fail("_headers: expected exactly one Content-Security-Policy line")
+else:
+    csp = csp_lines[0].split(":", 1)[1]
+    for bad in ("'unsafe-inline'", "'unsafe-eval'", "*"):
+        if bad in csp.split():
+            fail(f"_headers: CSP must not contain {bad}")
+    for tok in csp.replace(";", " ").split():
+        if tok.startswith(("http:", "https:")) and tok not in ALLOWED_CSP_HOSTS:
+            fail(f"_headers: CSP host {tok} is not an approved Google Ads tag host")
+
 # Every class referenced in markup must exist in the stylesheet.
 if css_path.exists():
     css_all = css_path.read_text(encoding="utf-8")
@@ -322,7 +343,7 @@ for block, pattern in (("nav", r"<nav class='top-nav'>.*?</nav>"),
 # 3. Single-page PPC landing (2026-12-21): the page must carry both conversion
 # paths (booking link and click-to-call), must not collect matter facts through
 # a mailto form, and must state that the firm is not affiliated with FDOR.
-BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa"
+BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minute-case-review"
 index = (ROOT / "index.html").read_text(encoding="utf-8")
 if BOOKING not in index:
     fail(f"index.html: booking link {BOOKING} missing")

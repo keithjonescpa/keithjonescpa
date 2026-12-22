@@ -75,6 +75,21 @@ wrong fact.
   (teal #0F4C56, gold #C6A25C, navy #101827, ivory #F8F4EB). CI enforces the
   booking link, click-to-call, non-affiliation line, and the no-"free" and
   no-mailto rules.
+- 2026-12-22 (Keith, Claude Code session): every booking button now points
+  to the dedicated meeting type
+  `https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minute-case-review`
+  (302s to meetings.hubspot.com and keeps the query string, so gclid, utm_*
+  and hsa_* still reach HubSpot). It replaces the general
+  `/meetings/keith-jones-cpa` link above; CI enforces the new URL.
+  Keith confirmed the same day that the 20-minute case review is
+  complimentary; the page's buttons, step 1 and cost FAQ name it that way.
+- 2026-12-22 (Keith, Claude Code session): Google Ads conversion tag approved
+  for this page. `js/script.js` loads the Google tag (ID `AW-942901096`)
+  and sends conversions for booking and call clicks once their labels are
+  filled in `ADS_CONVERSIONS`. The CSP in `_headers` is widened to Google's
+  ad-tag hosts only (no Analytics, no inline script); CI enforces that host
+  list. The footer links the firm privacy policy at
+  https://keithjones.cpa/privacy-policy.
 - Any results claim ($15M+, 70%+, case counts) must carry the
   no-guarantee disclaimer ("Past results are not a guarantee of future
   outcomes.").
