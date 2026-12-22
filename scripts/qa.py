@@ -5,6 +5,7 @@ Verifies the working tree against the canonical facts in CLAUDE.md.
 Run from the repository root; exits non-zero on any violation so CI
 blocks the merge.
 """
+import html
 import json
 import re
 import sys
@@ -49,6 +50,14 @@ CASE_COUNT_RE = re.compile(
     r"\b(?:over\s+)?\d[\d,]*\+?\s+(?:[A-Za-z][\w&.-]*\s+){0,4}cases?\b",
     re.I,
 )
+EA_CLAIM_RE = re.compile(r"\benrolled[\s\-]+agents?\b", re.I)
+TAG_RE = re.compile(r"<[^>]+>")
+# Root-level files .assetsignore keeps off the deployed site.
+UNPUBLISHED_NOTES = {
+    line.strip()
+    for line in (ROOT / ".assetsignore").read_text(encoding="utf-8").splitlines()
+    if line.strip() and "/" not in line.strip()
+}
 TEXT_GLOBS = ["*.html", "js/*.js", "css/*.css", "*.md", "*.xml", "*.txt"]
 
 failures = []
@@ -75,9 +84,20 @@ for f in text_files():
         fail(f"{f.name}: non-canonical www hostname present")
     if ("$15M+" in body or "70%+" in body or CASE_COUNT_RE.search(body)) and DISCLAIMER not in body.lower():
         fail(f"{f.name}: results claim without no-guarantee disclaimer")
-    # Keith is a CPA, not an Enrolled Agent; never claim a credential he does not hold.
-    if re.search(r"\benrolled\s+agent\b", body, re.I):
-        fail(f"{f.name}: 'Enrolled Agent' credential claim present")
+    # Keith is a CPA, not an EA: published files must never claim that credential.
+    # Search three views so nothing slips past: the entity-decoded source
+    # (attributes such as meta content, alt, title, aria-label), the text with
+    # tags as spaces (<br>, block boundaries) and the text with tags removed
+    # (inline splits such as "Ag<strong>ent</strong>"). Only notes that
+    # .assetsignore keeps off the site are exempt.
+    if f.name not in UNPUBLISHED_NOTES:
+        views = (
+            html.unescape(body),
+            html.unescape(TAG_RE.sub(" ", body)),
+            html.unescape(TAG_RE.sub("", body)),
+        )
+        if any(EA_CLAIM_RE.search(v) for v in views):
+            fail(f"{f.name}: 'Enrolled Agent' credential claim present")
     if "™," in body:
         fail(f"{f.name}: comma immediately after ™ — list marks one per line instead")
     for m in re.finditer(re.escape(TAGLINE), body, re.I):
