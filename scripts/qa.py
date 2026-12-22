@@ -333,6 +333,16 @@ if "not affiliated with" not in index:
 for f in text_files():
     if "mailto:" in f.read_text(encoding="utf-8") and f.suffix in (".html", ".js"):
         fail(f"{f.name}: mailto link/form present; prospects must not be invited to email matter facts")
+# Google Ads destinations need a reachable privacy policy; the page
+# links the firm's policy on the apex site (2026-12-22).
+if "https://keithjones.cpa/privacy-policy" not in index:
+    fail("index.html: privacy policy link missing from the footer")
+# Security headers: CSP must never allow inline script or eval.
+_hdr = (ROOT / "_headers").read_text(encoding="utf-8") if (ROOT / "_headers").exists() else ""
+if "Content-Security-Policy:" not in _hdr:
+    fail("_headers: Content-Security-Policy missing")
+elif re.search(r"'unsafe-(inline|eval)'", _hdr):
+    fail("_headers: CSP must not allow 'unsafe-inline' or 'unsafe-eval'")
 # Firm marketing never says "free" (Keith's standing rule); use "complimentary"
 # or "no-cost" only where accurate.
 for f in list(ROOT.glob("*.html")) + [ROOT / "js" / "script.js"]:

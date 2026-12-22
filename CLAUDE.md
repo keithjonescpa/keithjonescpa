@@ -75,6 +75,13 @@ wrong fact.
   (teal #0F4C56, gold #C6A25C, navy #101827, ivory #F8F4EB). CI enforces the
   booking link, click-to-call, non-affiliation line, and the no-"free" and
   no-mailto rules.
+- 2026-12-22 (Claude Code session, landing-page hardening): small gold
+  text on teal uses `--gold-light` #D8B878 (5.05:1, WCAG AA); the footer
+  links the apex privacy policy and terms (needed before Google Ads tags
+  go live); `_headers` CSP allows only Cloudflare Web Analytics as a
+  third-party script/connect origin and CI rejects `'unsafe-inline'` or
+  `'unsafe-eval'`. Adding Google Ads conversion tags needs Keith's
+  conversion IDs and a matching CSP change in the same PR.
 - Any results claim ($15M+, 70%+, case counts) must carry the
   no-guarantee disclaimer ("Past results are not a guarantee of future
   outcomes.").
