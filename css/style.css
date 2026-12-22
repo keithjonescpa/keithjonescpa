@@ -86,6 +86,7 @@
     --color-text-muted: CanvasText;
     --color-text-on-brand: CanvasText;
     --color-hero-muted: CanvasText;
+    --gold-on-teal: CanvasText;
   }
   .btn{ border:2px solid ButtonText; }
 }
