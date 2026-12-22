@@ -51,6 +51,13 @@ CASE_COUNT_RE = re.compile(
     re.I,
 )
 EA_CLAIM_RE = re.compile(r"\benrolled[\s\-]+agents?\b", re.I)
+TAG_RE = re.compile(r"<[^>]+>")
+# Root-level files .assetsignore keeps off the deployed site.
+UNPUBLISHED_NOTES = {
+    line.strip()
+    for line in (ROOT / ".assetsignore").read_text(encoding="utf-8").splitlines()
+    if line.strip() and "/" not in line.strip()
+}
 TEXT_GLOBS = ["*.html", "js/*.js", "css/*.css", "*.md", "*.xml", "*.txt"]
 
 failures = []
@@ -78,11 +85,18 @@ for f in text_files():
     if ("$15M+" in body or "70%+" in body or CASE_COUNT_RE.search(body)) and DISCLAIMER not in body.lower():
         fail(f"{f.name}: results claim without no-guarantee disclaimer")
     # Keith is a CPA, not an EA: published files must never claim that credential.
-    # Check the visible text (tags stripped, entities decoded) so line breaks,
-    # inline tags, &nbsp; and plurals cannot slip past. Notes in *.md are exempt.
-    if f.suffix != ".md":
-        visible = html.unescape(re.sub(r"<[^>]+>", " ", body))
-        if EA_CLAIM_RE.search(visible):
+    # Search three views so nothing slips past: the entity-decoded source
+    # (attributes such as meta content, alt, title, aria-label), the text with
+    # tags as spaces (<br>, block boundaries) and the text with tags removed
+    # (inline splits such as "Ag<strong>ent</strong>"). Only notes that
+    # .assetsignore keeps off the site are exempt.
+    if f.name not in UNPUBLISHED_NOTES:
+        views = (
+            html.unescape(body),
+            html.unescape(TAG_RE.sub(" ", body)),
+            html.unescape(TAG_RE.sub("", body)),
+        )
+        if any(EA_CLAIM_RE.search(v) for v in views):
             fail(f"{f.name}: 'Enrolled Agent' credential claim present")
     if "™," in body:
         fail(f"{f.name}: comma immediately after ™ — list marks one per line instead")
