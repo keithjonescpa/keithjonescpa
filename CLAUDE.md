@@ -81,6 +81,8 @@ wrong fact.
   (302s to meetings.hubspot.com and keeps the query string, so gclid, utm_*
   and hsa_* still reach HubSpot). It replaces the general
   `/meetings/keith-jones-cpa` link above; CI enforces the new URL.
+  Keith confirmed the same day that the 20-minute case review is
+  complimentary; the page's buttons, step 1 and cost FAQ name it that way.
 - Any results claim ($15M+, 70%+, case counts) must carry the
   no-guarantee disclaimer ("Past results are not a guarantee of future
   outcomes.").
