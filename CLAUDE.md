@@ -60,6 +60,21 @@ wrong fact.
   Lora is retired everywhere. Fonts are self-hosted in `assets/fonts/`
   (never loaded from Google Fonts — keeps CSP `default-src 'self'`).
   Full rules: `BRAND_SYSTEM.md`.
+- 2026-12-21 (Keith, Claude Code session): this site is now a **single-page
+  Google Ads (PPC) landing page** for FDOR sales and use tax audit
+  representation. Only `/` exists; every former page (`/about`, `/contact`,
+  `/services`, `/resource`, `/tax-insider`, `/irs-garnishment-calculator`)
+  301-redirects to `/` via `_redirects`. The planned apex redirect for the
+  garnishment calculator (2026-08-06 entry) is therefore retired. Conversions
+  are the HubSpot booking link (`https://keithjones.cpa/meetings/keith-jones-cpa`)
+  and click-to-call; the mailto contact form is removed so prospects are not
+  invited to email matter facts. Copy rules for this page: never "free" (use
+  "complimentary"); no "insider" or former-agency framing; no results figures
+  unless Keith supplies substantiation; the footer states the firm is not
+  affiliated with or endorsed by FDOR. Palette follows the family brand kit
+  (teal #0F4C56, gold #C6A25C, navy #101827, ivory #F8F4EB). CI enforces the
+  booking link, click-to-call, non-affiliation line, and the no-"free" and
+  no-mailto rules.
 - Any results claim ($15M+, 70%+, case counts) must carry the
   no-guarantee disclaimer ("Past results are not a guarantee of future
   outcomes.").

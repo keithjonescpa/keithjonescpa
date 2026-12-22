@@ -1,77 +1,41 @@
+// fdor.keithjones.cpa: single-page PPC landing page.
+// Loaded as an external file because the CSP (default-src 'self') blocks inline script.
 
-// Mobile nav toggle
-const toggle = document.getElementById('menuToggle');
-const navList = document.getElementById('navList');
-if (toggle) {
-  toggle.addEventListener('click', () => {
-    const open = navList.style.display === 'flex';
-    navList.style.display = open ? 'none' : 'flex';
-    // Keep assistive tech informed; the visual state alone is not announced.
-    toggle.setAttribute('aria-expanded', String(!open));
+(function () {
+  // 1. Carry ad attribution to the booking page.
+  // Google Ads click IDs and UTM tags on the landing URL are appended to every
+  // booking link so the consultation booking can be attributed to the campaign.
+  // Only these marketing parameters are forwarded; nothing else in the URL is.
+  var FORWARD = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium',
+    'utm_campaign', 'utm_term', 'utm_content'];
+  var incoming = new URLSearchParams(window.location.search);
+  var carry = [];
+  FORWARD.forEach(function (key) {
+    var value = incoming.get(key);
+    if (value) carry.push([key, value.slice(0, 200)]);
   });
-}
+  if (carry.length) {
+    document.querySelectorAll('a[data-booking]').forEach(function (link) {
+      var url = new URL(link.href);
+      carry.forEach(function (pair) { url.searchParams.set(pair[0], pair[1]); });
+      link.href = url.toString();
+    });
+  }
 
-// Basic client-side validation + mailto fallback
-const form = document.getElementById('contactForm');
-if (form) {
-  form.addEventListener('submit', (e)=>{
-    e.preventDefault();
-    const data = new FormData(form);
-    const name = data.get('name');
-    const email = data.get('email');
-    const phone = data.get('phone') || '';
-    const message = data.get('message');
-    const body = encodeURIComponent(`Name: ${name}
-Email: ${email}
-Phone: ${phone}
-
-Message:
-${message}`);
-    window.location.href = `mailto:keith@keithjones.cpa?subject=Free Strategy Call Request&body=${body}`;
-  });
-}
-
-// Wage garnishment estimator (CCPA Title III general limit).
-// Runs only on the calculator page. IRS levies use different rules and are
-// intentionally not estimated here.
-const garnishCalc = document.getElementById('garnishCalc');
-if (garnishCalc) {
-  const result = document.getElementById('garnishResult');
-  // Weekly-equivalent multiples of the minimum wage per pay period (30x weekly).
-  const FLOOR_MULTIPLE = { weekly: 30, biweekly: 60, semimonthly: 65, monthly: 130 };
-  const PERIOD_LABEL = {
-    weekly: 'weekly',
-    biweekly: 'bi-weekly',
-    semimonthly: 'semi-monthly',
-    monthly: 'monthly',
+  // 2. Google Ads conversion hook, dormant until configured.
+  // To activate: fill in the conversion targets (for example 'AW-123456789/AbC-dEfGhIj')
+  // AND load the Google tag. The Google tag also requires the Content-Security-Policy
+  // in _headers to allow www.googletagmanager.com; until both are done this does nothing.
+  var ADS_CONVERSIONS = {
+    book: '',
+    call: ''
   };
-  const usd = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-
-  garnishCalc.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const data = new FormData(garnishCalc);
-    const freq = data.get('frequency');
-    const disposable = parseFloat(data.get('disposable'));
-    const minWage = parseFloat(data.get('minwage'));
-
-    if (!FLOOR_MULTIPLE[freq] || !isFinite(disposable) || disposable < 0 || !isFinite(minWage) || minWage < 0) {
-      result.textContent = 'Enter a pay frequency, disposable earnings, and minimum wage to see an estimate.';
-      return;
-    }
-
-    const protectedFloor = FLOOR_MULTIPLE[freq] * minWage;   // 30x weekly min wage, scaled to the pay period
-    const cap25 = disposable * 0.25;                          // 25% of disposable earnings
-    const capOverFloor = Math.max(0, disposable - protectedFloor);
-    const maxGarnish = Math.max(0, Math.min(cap25, capOverFloor));
-    const keep = disposable - maxGarnish;
-
-    const lead = maxGarnish <= 0
-      ? `Based on these numbers, an ordinary creditor generally <strong>cannot garnish</strong> your ${PERIOD_LABEL[freq]} pay—your disposable earnings are at or below the protected floor of ${usd(protectedFloor)}.`
-      : `The most a general creditor could garnish from this ${PERIOD_LABEL[freq]} paycheck is about <strong>${usd(maxGarnish)}</strong>, leaving you about <strong>${usd(keep)}</strong>.`;
-
-    result.innerHTML =
-      `<p>${lead}</p>` +
-      `<p class='small'>This is the lesser of 25% of disposable earnings (${usd(cap25)}) and the amount above the protected floor of ${usd(protectedFloor)} (30&times; the minimum wage, scaled to your pay period).</p>` +
-      `<p class='small'>An IRS wage levy, child support, or a student-loan garnishment can take a different amount. This estimate is for education only—not legal or tax advice.</p>`;
+  document.querySelectorAll('[data-conversion]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      var target = ADS_CONVERSIONS[el.getAttribute('data-conversion')];
+      if (target && typeof window.gtag === 'function') {
+        window.gtag('event', 'conversion', { send_to: target });
+      }
+    });
   });
-}
+})();

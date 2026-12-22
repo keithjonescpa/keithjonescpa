@@ -305,10 +305,25 @@ for block, pattern in (("nav", r"<nav class='top-nav'>.*?</nav>"),
         groups = " | ".join(", ".join(v) for v in seen.values())
         fail(f"shared {block} block differs between pages: {groups}")
 
-# 3. Contact email present where mail is sent
-for name in ["contact.html", "js/script.js"]:
-    if EMAIL not in (ROOT / name).read_text(encoding="utf-8"):
-        fail(f"{name}: contact email {EMAIL} missing")
+# 3. Single-page PPC landing (2026-12-21): the page must carry both conversion
+# paths (booking link and click-to-call), must not collect matter facts through
+# a mailto form, and must state that the firm is not affiliated with FDOR.
+BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa"
+index = (ROOT / "index.html").read_text(encoding="utf-8")
+if BOOKING not in index:
+    fail(f"index.html: booking link {BOOKING} missing")
+if "tel:18448881040" not in index:
+    fail("index.html: click-to-call link missing")
+if "not affiliated with" not in index:
+    fail("index.html: Department of Revenue non-affiliation statement missing")
+for f in text_files():
+    if "mailto:" in f.read_text(encoding="utf-8") and f.suffix in (".html", ".js"):
+        fail(f"{f.name}: mailto link/form present; prospects must not be invited to email matter facts")
+# Firm marketing never says "free" (Keith's standing rule); use "complimentary"
+# or "no-cost" only where accurate.
+for f in list(ROOT.glob("*.html")) + [ROOT / "js" / "script.js"]:
+    if re.search(r"\bfree\b", f.read_text(encoding="utf-8"), re.I):
+        fail(f"{f.name}: the word 'free' is not used in firm marketing")
 
 # 4. Internal links and assets resolve
 link_re = re.compile(r"""(?:href|src)=['"]([^'"]+)['"]""")
