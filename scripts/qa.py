@@ -322,7 +322,7 @@ for block, pattern in (("nav", r"<nav class='top-nav'>.*?</nav>"),
 # 3. Single-page PPC landing (2026-12-21): the page must carry both conversion
 # paths (booking link and click-to-call), must not collect matter facts through
 # a mailto form, and must state that the firm is not affiliated with FDOR.
-BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa"
+BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minute-case-review"
 index = (ROOT / "index.html").read_text(encoding="utf-8")
 if BOOKING not in index:
     fail(f"index.html: booking link {BOOKING} missing")
