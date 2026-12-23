@@ -298,12 +298,14 @@ else:
         fail('wrangler.jsonc: assets.not_found_handling must be "404-page", '
              "otherwise Cloudflare returns a bare 404 and 404.html is never served")
 
-# The CSP may name only Google's ad-tag hosts beyond 'self' (Google tag
-# approved by Keith 2026-12-22), and never re-enable inline or eval'd script.
+# The CSP may name only Google's ad-tag hosts (Google tag approved by Keith
+# 2026-12-22) and Cloudflare's Web Analytics beacon beyond 'self', and never re-enable inline or eval'd script.
 ALLOWED_CSP_HOSTS = {
     "https://www.googletagmanager.com", "https://www.googleadservices.com",
     "https://googleads.g.doubleclick.net", "https://www.google.com",
     "https://td.doubleclick.net",
+    # Cloudflare Web Analytics beacon (2026-12-23); script-src only.
+    "https://static.cloudflareinsights.com",
 }
 headers_file = ROOT / "_headers"
 csp_lines = [l for l in headers_file.read_text(encoding="utf-8").splitlines()
