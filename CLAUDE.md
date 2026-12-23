@@ -13,11 +13,16 @@ wrong fact.
   keithjones.cpa 2026-07-07; DBPR is the authoritative registry if any
   doubt)
 - Florida CPA firm license: **AD0016958** (confirmed by Keith
-  2026-08-05). Both license numbers appear in the site footer as links
-  to the DBPR licensee search
-  (https://www.myfloridalicense.com/wl11.asp) — link the search page,
-  never a DBPR record deep-link, because those carry session IDs and
-  break.
+  2026-08-05). Both license numbers appear in the site footer, each
+  linked to its own DBPR record. 2026-12-23 (Keith, Claude Code session):
+  this replaces the `wl11.asp` search link, which stopped responding. The
+  new `LicenseDetail?ID=` addresses opened in clean browser sessions, so
+  they are not tied to a session. Recheck them after each license renewal;
+  the fallback is
+  https://www.myfloridalicense.com/portalsearches/VerifyLicensee. CI
+  enforces both addresses:
+  - AC0028367: https://www.myfloridalicense.com/portalsearches/VerifyLicensee/LicenseDetail?ID=F28F2929578FD9FCBCCFEB4C5EA37996
+  - AD0016958: https://www.myfloridalicense.com/portalsearches/VerifyLicensee/LicenseDetail?ID=ED7C424EFC390393F7E0B4E2AD2E158B
 - Brand tagline (**protected wording**, confirmed by Keith 2026-08-05):
   **Solving Bad Tax Problems for Good People™** — reproduce exactly,
   including capitalisation. Do not soften, shorten, or reword it

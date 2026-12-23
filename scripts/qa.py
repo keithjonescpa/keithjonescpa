@@ -169,7 +169,13 @@ for p in pages:
 # 2a. Both credentials must be DBPR-verifiable LINKS in the footer of every
 # page, 404 included. Raw license text alone is not verifiable by a visitor,
 # so checking for the number is not enough — check the anchor and its target.
-DBPR_URL = "https://www.myfloridalicense.com/wl11.asp"
+# Each number must link to its own DBPR record (Keith, 2026-12-23): the old
+# wl11.asp search page stopped responding.
+DBPR_RECORD = "https://www.myfloridalicense.com/portalsearches/VerifyLicensee/LicenseDetail?ID="
+DBPR_URLS = {
+    LICENSE: DBPR_RECORD + "F28F2929578FD9FCBCCFEB4C5EA37996",
+    FIRM_LICENSE: DBPR_RECORD + "ED7C424EFC390393F7E0B4E2AD2E158B",
+}
 # Match the href *value*, not its formatting: quote style and spacing are
 # incidental, so asserting them would fail CI on a harmless reformat.
 HREF_RE = re.compile(r"""href\s*=\s*["']([^"']*)["']""", re.I)
@@ -187,7 +193,7 @@ for p in sorted(ROOT.glob("*.html")):
     linked = {}
     for attrs, num in anchor_re.findall(body):
         href = HREF_RE.search(attrs)
-        linked[num] = bool(href) and href.group(1).strip() == DBPR_URL
+        linked[num] = bool(href) and href.group(1).strip() == DBPR_URLS.get(num)
     if PHONE not in body:
         fail(f"{p.name}: phone {PHONE} missing")
     for num in (LICENSE, FIRM_LICENSE):
@@ -196,7 +202,7 @@ for p in sorted(ROOT.glob("*.html")):
         elif num not in linked:
             fail(f"{p.name}: license #{num} present but not a link")
         elif not linked[num]:
-            fail(f"{p.name}: license #{num} link does not point at {DBPR_URL}")
+            fail(f"{p.name}: license #{num} link does not point at {DBPR_URLS[num]}")
 
 # 2b. Typography per Brand System v5.0: Playfair headings, Inter body, self-hosted
 css_path = ROOT / "css" / "style.css"
