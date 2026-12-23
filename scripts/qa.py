@@ -5,6 +5,7 @@ Verifies the working tree against the canonical facts in CLAUDE.md.
 Run from the repository root; exits non-zero on any violation so CI
 blocks the merge.
 """
+import html
 import json
 import re
 import sys
@@ -49,6 +50,14 @@ CASE_COUNT_RE = re.compile(
     r"\b(?:over\s+)?\d[\d,]*\+?\s+(?:[A-Za-z][\w&.-]*\s+){0,4}cases?\b",
     re.I,
 )
+EA_CLAIM_RE = re.compile(r"\benrolled[\s\-]+agents?\b", re.I)
+TAG_RE = re.compile(r"<[^>]+>")
+# Root-level files .assetsignore keeps off the deployed site.
+UNPUBLISHED_NOTES = {
+    line.strip()
+    for line in (ROOT / ".assetsignore").read_text(encoding="utf-8").splitlines()
+    if line.strip() and "/" not in line.strip()
+}
 TEXT_GLOBS = ["*.html", "js/*.js", "css/*.css", "*.md", "*.xml", "*.txt"]
 
 failures = []
@@ -75,6 +84,20 @@ for f in text_files():
         fail(f"{f.name}: non-canonical www hostname present")
     if ("$15M+" in body or "70%+" in body or CASE_COUNT_RE.search(body)) and DISCLAIMER not in body.lower():
         fail(f"{f.name}: results claim without no-guarantee disclaimer")
+    # Keith is a CPA, not an EA: published files must never claim that credential.
+    # Search three views so nothing slips past: the entity-decoded source
+    # (attributes such as meta content, alt, title, aria-label), the text with
+    # tags as spaces (<br>, block boundaries) and the text with tags removed
+    # (inline splits such as "Ag<strong>ent</strong>"). Only notes that
+    # .assetsignore keeps off the site are exempt.
+    if f.name not in UNPUBLISHED_NOTES:
+        views = (
+            html.unescape(body),
+            html.unescape(TAG_RE.sub(" ", body)),
+            html.unescape(TAG_RE.sub("", body)),
+        )
+        if any(EA_CLAIM_RE.search(v) for v in views):
+            fail(f"{f.name}: 'Enrolled Agent' credential claim present")
     if "™," in body:
         fail(f"{f.name}: comma immediately after ™ — list marks one per line instead")
     for m in re.finditer(re.escape(TAGLINE), body, re.I):
@@ -146,7 +169,13 @@ for p in pages:
 # 2a. Both credentials must be DBPR-verifiable LINKS in the footer of every
 # page, 404 included. Raw license text alone is not verifiable by a visitor,
 # so checking for the number is not enough — check the anchor and its target.
-DBPR_URL = "https://www.myfloridalicense.com/wl11.asp"
+# Each number must link to its own DBPR record (Keith, 2026-12-23): the old
+# wl11.asp search page stopped responding.
+DBPR_RECORD = "https://www.myfloridalicense.com/portalsearches/VerifyLicensee/LicenseDetail?ID="
+DBPR_URLS = {
+    LICENSE: DBPR_RECORD + "F28F2929578FD9FCBCCFEB4C5EA37996",
+    FIRM_LICENSE: DBPR_RECORD + "ED7C424EFC390393F7E0B4E2AD2E158B",
+}
 # Match the href *value*, not its formatting: quote style and spacing are
 # incidental, so asserting them would fail CI on a harmless reformat.
 HREF_RE = re.compile(r"""href\s*=\s*["']([^"']*)["']""", re.I)
@@ -164,7 +193,7 @@ for p in sorted(ROOT.glob("*.html")):
     linked = {}
     for attrs, num in anchor_re.findall(body):
         href = HREF_RE.search(attrs)
-        linked[num] = bool(href) and href.group(1).strip() == DBPR_URL
+        linked[num] = bool(href) and href.group(1).strip() == DBPR_URLS.get(num)
     if PHONE not in body:
         fail(f"{p.name}: phone {PHONE} missing")
     for num in (LICENSE, FIRM_LICENSE):
@@ -173,7 +202,7 @@ for p in sorted(ROOT.glob("*.html")):
         elif num not in linked:
             fail(f"{p.name}: license #{num} present but not a link")
         elif not linked[num]:
-            fail(f"{p.name}: license #{num} link does not point at {DBPR_URL}")
+            fail(f"{p.name}: license #{num} link does not point at {DBPR_URLS[num]}")
 
 # 2b. Typography per Brand System v5.0: Playfair headings, Inter body, self-hosted
 css_path = ROOT / "css" / "style.css"
@@ -269,6 +298,27 @@ else:
         fail('wrangler.jsonc: assets.not_found_handling must be "404-page", '
              "otherwise Cloudflare returns a bare 404 and 404.html is never served")
 
+# The CSP may name only Google's ad-tag hosts beyond 'self' (Google tag
+# approved by Keith 2026-12-22), and never re-enable inline or eval'd script.
+ALLOWED_CSP_HOSTS = {
+    "https://www.googletagmanager.com", "https://www.googleadservices.com",
+    "https://googleads.g.doubleclick.net", "https://www.google.com",
+    "https://td.doubleclick.net",
+}
+headers_file = ROOT / "_headers"
+csp_lines = [l for l in headers_file.read_text(encoding="utf-8").splitlines()
+             if l.strip().lower().startswith("content-security-policy:")]
+if len(csp_lines) != 1:
+    fail("_headers: expected exactly one Content-Security-Policy line")
+else:
+    csp = csp_lines[0].split(":", 1)[1]
+    for bad in ("'unsafe-inline'", "'unsafe-eval'", "*"):
+        if bad in csp.split():
+            fail(f"_headers: CSP must not contain {bad}")
+    for tok in csp.replace(";", " ").split():
+        if tok.startswith(("http:", "https:")) and tok not in ALLOWED_CSP_HOSTS:
+            fail(f"_headers: CSP host {tok} is not an approved Google Ads tag host")
+
 # Every class referenced in markup must exist in the stylesheet.
 if css_path.exists():
     css_all = css_path.read_text(encoding="utf-8")
@@ -296,10 +346,25 @@ for block, pattern in (("nav", r"<nav class='top-nav'>.*?</nav>"),
         groups = " | ".join(", ".join(v) for v in seen.values())
         fail(f"shared {block} block differs between pages: {groups}")
 
-# 3. Contact email present where mail is sent
-for name in ["contact.html", "js/script.js"]:
-    if EMAIL not in (ROOT / name).read_text(encoding="utf-8"):
-        fail(f"{name}: contact email {EMAIL} missing")
+# 3. Single-page PPC landing (2026-12-21): the page must carry both conversion
+# paths (booking link and click-to-call), must not collect matter facts through
+# a mailto form, and must state that the firm is not affiliated with FDOR.
+BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minute-case-review"
+index = (ROOT / "index.html").read_text(encoding="utf-8")
+if BOOKING not in index:
+    fail(f"index.html: booking link {BOOKING} missing")
+if "tel:18448881040" not in index:
+    fail("index.html: click-to-call link missing")
+if "not affiliated with" not in index:
+    fail("index.html: Department of Revenue non-affiliation statement missing")
+for f in text_files():
+    if "mailto:" in f.read_text(encoding="utf-8") and f.suffix in (".html", ".js"):
+        fail(f"{f.name}: mailto link/form present; prospects must not be invited to email matter facts")
+# Firm marketing never says "free" (Keith's standing rule); use "complimentary"
+# or "no-cost" only where accurate.
+for f in list(ROOT.glob("*.html")) + [ROOT / "js" / "script.js"]:
+    if re.search(r"\bfree\b", f.read_text(encoding="utf-8"), re.I):
+        fail(f"{f.name}: the word 'free' is not used in firm marketing")
 
 # 4. Internal links and assets resolve
 link_re = re.compile(r"""(?:href|src)=['"]([^'"]+)['"]""")

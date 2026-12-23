@@ -8,7 +8,15 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": {
-    "enabled": true
+    "enabled": true,
+    // 2026-12-21: invocation logs off so request URLs are not retained in
+    // Workers Logs. Query-string redaction is set on the Worker in the
+    // Cloudflare dashboard/API; re-check it after each deploy.
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "head_sampling_rate": 1
+    }
   },
   "assets": {
     "directory": ".",

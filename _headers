@@ -1,6 +1,25 @@
+# CSP: Google Ads tag hosts only (Keith approved the Google tag 2026-12-22).
+# No analytics hosts and no inline script; js/script.js loads the tag.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; img-src 'self' data: https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; connect-src 'self' https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; frame-src https://www.googletagmanager.com https://td.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+
+# Caching (2026-12-22). Workers static assets default to
+# "public, max-age=0, must-revalidate", so every visit re-checks every file.
+# File names here carry no content hash, so lifetimes stay moderate: a changed
+# font or image reaches returning visitors within the max-age. CSS and JS keep
+# the default (ETag revalidation) so a style or script change can never
+# arrive out of step with the HTML that uses it.
+# Cloudflare joins Cache-Control values from overlapping rules into
+# conflicting directives, so these paths must not overlap one another.
+/assets/fonts/*
+  Cache-Control: public, max-age=2592000
+/assets/keith-jones-cpa-headshot.webp
+  Cache-Control: public, max-age=604800
+/assets/family-mark.svg
+  Cache-Control: public, max-age=604800
+/assets/favicon.svg
+  Cache-Control: public, max-age=604800

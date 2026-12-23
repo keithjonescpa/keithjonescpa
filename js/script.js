@@ -1,77 +1,81 @@
+// fdor.keithjones.cpa: single-page PPC landing page.
+// Loaded as an external file because the CSP (default-src 'self') blocks inline script.
 
-// Mobile nav toggle
-const toggle = document.getElementById('menuToggle');
-const navList = document.getElementById('navList');
-if (toggle) {
-  toggle.addEventListener('click', () => {
-    const open = navList.style.display === 'flex';
-    navList.style.display = open ? 'none' : 'flex';
-    // Keep assistive tech informed; the visual state alone is not announced.
-    toggle.setAttribute('aria-expanded', String(!open));
+(function () {
+  // 1. Carry ad attribution to the booking page.
+  // Google Ads click IDs and UTM tags on the landing URL are appended to every
+  // booking link so the consultation booking can be attributed to the campaign.
+  // Only these marketing parameters are forwarded; nothing else in the URL is.
+  // hsa_* are the HubSpot ads auto-tracking parameters; carrying them lets the
+  // HubSpot-hosted booking page see the same ad, campaign and keyword IDs.
+  var FORWARD = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium',
+    'utm_campaign', 'utm_term', 'utm_content',
+    'hsa_acc', 'hsa_cam', 'hsa_grp', 'hsa_ad', 'hsa_src', 'hsa_tgt',
+    'hsa_kw', 'hsa_mt', 'hsa_net', 'hsa_ver'];
+  var incoming = new URLSearchParams(window.location.search);
+  var carry = [];
+  FORWARD.forEach(function (key) {
+    var value = incoming.get(key);
+    if (value) carry.push([key, value.slice(0, 200)]);
   });
-}
+  if (carry.length) {
+    document.querySelectorAll('a[data-booking]').forEach(function (link) {
+      var url = new URL(link.href);
+      carry.forEach(function (pair) { url.searchParams.set(pair[0], pair[1]); });
+      link.href = url.toString();
+    });
+  }
 
-// Basic client-side validation + mailto fallback
-const form = document.getElementById('contactForm');
-if (form) {
-  form.addEventListener('submit', (e)=>{
-    e.preventDefault();
-    const data = new FormData(form);
-    const name = data.get('name');
-    const email = data.get('email');
-    const phone = data.get('phone') || '';
-    const message = data.get('message');
-    const body = encodeURIComponent(`Name: ${name}
-Email: ${email}
-Phone: ${phone}
+  // 2. Google tag (Google Ads only; no Analytics). Approved by Keith 2026-12-22.
+  // Loaded from this file because the CSP blocks inline script; the CSP in
+  // _headers allows only Google's ad hosts. Clearing GOOGLE_TAG_ID turns it off.
+  var GOOGLE_TAG_ID = 'AW-942901096';
 
-Message:
-${message}`);
-    window.location.href = `mailto:keith@keithjones.cpa?subject=Free Strategy Call Request&body=${body}`;
-  });
-}
-
-// Wage garnishment estimator (CCPA Title III general limit).
-// Runs only on the calculator page. IRS levies use different rules and are
-// intentionally not estimated here.
-const garnishCalc = document.getElementById('garnishCalc');
-if (garnishCalc) {
-  const result = document.getElementById('garnishResult');
-  // Weekly-equivalent multiples of the minimum wage per pay period (30x weekly).
-  const FLOOR_MULTIPLE = { weekly: 30, biweekly: 60, semimonthly: 65, monthly: 130 };
-  const PERIOD_LABEL = {
-    weekly: 'weekly',
-    biweekly: 'bi-weekly',
-    semimonthly: 'semi-monthly',
-    monthly: 'monthly',
+  // Conversion action labels from Google Ads (Goals > Conversions > the action >
+  // Tag setup > Use Google tag > "send_to": 'AW-942901096/<label>'). Paste only
+  // the part after the slash. Empty means that click records nothing.
+  var ADS_CONVERSIONS = {
+    book: '',
+    call: ''
   };
-  const usd = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
-  garnishCalc.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const data = new FormData(garnishCalc);
-    const freq = data.get('frequency');
-    const disposable = parseFloat(data.get('disposable'));
-    const minWage = parseFloat(data.get('minwage'));
+  if (GOOGLE_TAG_ID) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', GOOGLE_TAG_ID);
+    var tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GOOGLE_TAG_ID);
+    document.head.appendChild(tag);
+  }
 
-    if (!FLOOR_MULTIPLE[freq] || !isFinite(disposable) || disposable < 0 || !isFinite(minWage) || minWage < 0) {
-      result.textContent = 'Enter a pay frequency, disposable earnings, and minimum wage to see an estimate.';
-      return;
-    }
-
-    const protectedFloor = FLOOR_MULTIPLE[freq] * minWage;   // 30x weekly min wage, scaled to the pay period
-    const cap25 = disposable * 0.25;                          // 25% of disposable earnings
-    const capOverFloor = Math.max(0, disposable - protectedFloor);
-    const maxGarnish = Math.max(0, Math.min(cap25, capOverFloor));
-    const keep = disposable - maxGarnish;
-
-    const lead = maxGarnish <= 0
-      ? `Based on these numbers, an ordinary creditor generally <strong>cannot garnish</strong> your ${PERIOD_LABEL[freq]} pay—your disposable earnings are at or below the protected floor of ${usd(protectedFloor)}.`
-      : `The most a general creditor could garnish from this ${PERIOD_LABEL[freq]} paycheck is about <strong>${usd(maxGarnish)}</strong>, leaving you about <strong>${usd(keep)}</strong>.`;
-
-    result.innerHTML =
-      `<p>${lead}</p>` +
-      `<p class='small'>This is the lesser of 25% of disposable earnings (${usd(cap25)}) and the amount above the protected floor of ${usd(protectedFloor)} (30&times; the minimum wage, scaled to your pay period).</p>` +
-      `<p class='small'>An IRS wage levy, child support, or a student-loan garnishment can take a different amount. This estimate is for education only—not legal or tax advice.</p>`;
+  // 3. Record a conversion when a booking or call link is clicked.
+  // The booking link leaves the page, so the browser could cancel the hit;
+  // hold navigation until Google confirms, or 800 ms at most. Clicks that open
+  // a new tab (Ctrl/Cmd/Shift/middle click) are recorded without being held.
+  document.querySelectorAll('[data-conversion]').forEach(function (el) {
+    el.addEventListener('click', function (event) {
+      var label = ADS_CONVERSIONS[el.getAttribute('data-conversion')];
+      if (!GOOGLE_TAG_ID || !label || typeof window.gtag !== 'function') return;
+      var sendTo = GOOGLE_TAG_ID + '/' + label;
+      var leavesPage = el.hasAttribute('data-booking') && !el.target &&
+        !(event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0);
+      // A tag error must never stop the visitor from booking or calling.
+      if (!leavesPage) {
+        try {
+          window.gtag('event', 'conversion', { send_to: sendTo, transport_type: 'beacon' });
+        } catch (e) { /* ignore */ }
+        return;
+      }
+      event.preventDefault();
+      var href = el.href;
+      var done = false;
+      var go = function () { if (!done) { done = true; window.location.href = href; } };
+      setTimeout(go, 800);
+      try {
+        window.gtag('event', 'conversion', { send_to: sendTo, transport_type: 'beacon', event_callback: go });
+      } catch (e) { go(); }
+    });
   });
-}
+})();

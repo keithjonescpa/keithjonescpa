@@ -13,11 +13,16 @@ wrong fact.
   keithjones.cpa 2026-07-07; DBPR is the authoritative registry if any
   doubt)
 - Florida CPA firm license: **AD0016958** (confirmed by Keith
-  2026-08-05). Both license numbers appear in the site footer as links
-  to the DBPR licensee search
-  (https://www.myfloridalicense.com/wl11.asp) — link the search page,
-  never a DBPR record deep-link, because those carry session IDs and
-  break.
+  2026-08-05). Both license numbers appear in the site footer, each
+  linked to its own DBPR record. 2026-12-23 (Keith, Claude Code session):
+  this replaces the `wl11.asp` search link, which stopped responding. The
+  new `LicenseDetail?ID=` addresses opened in clean browser sessions, so
+  they are not tied to a session. Recheck them after each license renewal;
+  the fallback is
+  https://www.myfloridalicense.com/portalsearches/VerifyLicensee. CI
+  enforces both addresses:
+  - AC0028367: https://www.myfloridalicense.com/portalsearches/VerifyLicensee/LicenseDetail?ID=F28F2929578FD9FCBCCFEB4C5EA37996
+  - AD0016958: https://www.myfloridalicense.com/portalsearches/VerifyLicensee/LicenseDetail?ID=ED7C424EFC390393F7E0B4E2AD2E158B
 - Brand tagline (**protected wording**, confirmed by Keith 2026-08-05):
   **Solving Bad Tax Problems for Good People™** — reproduce exactly,
   including capitalisation. Do not soften, shorten, or reword it
@@ -60,6 +65,36 @@ wrong fact.
   Lora is retired everywhere. Fonts are self-hosted in `assets/fonts/`
   (never loaded from Google Fonts — keeps CSP `default-src 'self'`).
   Full rules: `BRAND_SYSTEM.md`.
+- 2026-12-21 (Keith, Claude Code session): this site is now a **single-page
+  Google Ads (PPC) landing page** for FDOR sales and use tax audit
+  representation. Only `/` exists; every former page (`/about`, `/contact`,
+  `/services`, `/resource`, `/tax-insider`, `/irs-garnishment-calculator`)
+  301-redirects to `/` via `_redirects`. The planned apex redirect for the
+  garnishment calculator (2026-08-06 entry) is therefore retired. Conversions
+  are the HubSpot booking link (`https://keithjones.cpa/meetings/keith-jones-cpa`)
+  and click-to-call; the mailto contact form is removed so prospects are not
+  invited to email matter facts. Copy rules for this page: never "free" (use
+  "complimentary"); no "insider" or former-agency framing; no results figures
+  unless Keith supplies substantiation; the footer states the firm is not
+  affiliated with or endorsed by FDOR. Palette follows the family brand kit
+  (teal #0F4C56, gold #C6A25C, navy #101827, ivory #F8F4EB). CI enforces the
+  booking link, click-to-call, non-affiliation line, and the no-"free" and
+  no-mailto rules.
+- 2026-12-22 (Keith, Claude Code session): every booking button now points
+  to the dedicated meeting type
+  `https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minute-case-review`
+  (302s to meetings.hubspot.com and keeps the query string, so gclid, utm_*
+  and hsa_* still reach HubSpot). It replaces the general
+  `/meetings/keith-jones-cpa` link above; CI enforces the new URL.
+  Keith confirmed the same day that the 20-minute case review is
+  complimentary; the page's buttons, step 1 and cost FAQ name it that way.
+- 2026-12-22 (Keith, Claude Code session): Google Ads conversion tag approved
+  for this page. `js/script.js` loads the Google tag (ID `AW-942901096`)
+  and sends conversions for booking and call clicks once their labels are
+  filled in `ADS_CONVERSIONS`. The CSP in `_headers` is widened to Google's
+  ad-tag hosts only (no Analytics, no inline script); CI enforces that host
+  list. The footer links the firm privacy policy at
+  https://keithjones.cpa/privacy-policy.
 - Any results claim ($15M+, 70%+, case counts) must carry the
   no-guarantee disclaimer ("Past results are not a guarantee of future
   outcomes.").
