@@ -95,6 +95,16 @@ wrong fact.
   ad-tag hosts only (no Analytics, no inline script); CI enforces that host
   list. The footer links the firm privacy policy at
   https://keithjones.cpa/privacy-policy.
+- 2026-12-23 (Claude Code session, under Keith's "use best business
+  practices" instruction): Cloudflare Web Analytics is allowed on this page
+  instead of switched off. Its auto-injected beacon loads from
+  `https://static.cloudflareinsights.com` (now in `script-src`) and reports
+  to this site's own `/cdn-cgi/rum` (`connect-src 'self'`). It is cookieless
+  and gives the landing page visit counts and Core Web Vitals. Cloudflare
+  JavaScript detections stay on for the whole keithjones.cpa zone; on this
+  page they log one blocked inline script, because they need a per-request
+  CSP nonce that a static site cannot issue. That console error is expected
+  and harmless; do not add 'unsafe-inline' to silence it.
 - Any results claim ($15M+, 70%+, case counts) must carry the
   no-guarantee disclaimer ("Past results are not a guarantee of future
   outcomes.").
