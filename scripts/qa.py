@@ -321,6 +321,16 @@ else:
         if tok.startswith(("http:", "https:")) and tok not in ALLOWED_CSP_HOSTS:
             fail(f"_headers: CSP host {tok} is not an approved Google Ads tag host")
 
+# Google Ads destinations need a reachable privacy policy; the footer links
+# the firm's policy on the apex site (2026-12-22).
+if "https://keithjones.cpa/privacy-policy" not in (ROOT / "index.html").read_text(encoding="utf-8"):
+    fail("index.html: privacy policy link missing from the footer")
+# Header hardening (2026-12-23): keep COOP, form-action and HTTPS upgrade.
+_hdr = headers_file.read_text(encoding="utf-8")
+for need in ("Cross-Origin-Opener-Policy: same-origin", "form-action 'self'", "upgrade-insecure-requests"):
+    if need not in _hdr:
+        fail(f"_headers: missing {need}")
+
 # Every class referenced in markup must exist in the stylesheet.
 if css_path.exists():
     css_all = css_path.read_text(encoding="utf-8")
