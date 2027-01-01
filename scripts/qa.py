@@ -365,7 +365,7 @@ BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minut
 index = (ROOT / "index.html").read_text(encoding="utf-8")
 if BOOKING not in index:
     fail(f"index.html: booking link {BOOKING} missing")
-if "tel:18448881040" not in index:
+if "tel:+18448881040" not in index:
     fail("index.html: click-to-call link missing")
 if "not affiliated with" not in index:
     fail("index.html: Department of Revenue non-affiliation statement missing")
