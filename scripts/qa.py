@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 LICENSE = "AC0028367"
 FIRM_LICENSE = "AD0016958"
-PHONE = "844-888-1040"
+PHONE = "904-420-0100"
 DOMAIN = "https://fdor.keithjones.cpa"
 EMAIL = "keith@keithjones.cpa"
 DISCLAIMER = "not a guarantee"
@@ -303,7 +303,7 @@ else:
 ALLOWED_CSP_HOSTS = {
     "https://www.googletagmanager.com", "https://www.googleadservices.com",
     "https://googleads.g.doubleclick.net", "https://www.google.com",
-    "https://td.doubleclick.net",
+    "https://ad.doubleclick.net", "https://td.doubleclick.net",
     # Cloudflare Web Analytics beacon (2026-12-23); script-src only.
     "https://static.cloudflareinsights.com",
 }
@@ -321,10 +321,28 @@ else:
         if tok.startswith(("http:", "https:")) and tok not in ALLOWED_CSP_HOSTS:
             fail(f"_headers: CSP host {tok} is not an approved Google Ads tag host")
 
-# Google Ads destinations need a reachable privacy policy; the footer links
-# the firm's policy on the apex site (2026-12-22).
-if "https://keithjones.cpa/privacy-policy" not in (ROOT / "index.html").read_text(encoding="utf-8"):
+# Google Ads destinations need a reachable privacy policy. This landing page
+# links its own /privacy page, which describes the Ads tag actually loaded here.
+if "href='/privacy'" not in (ROOT / "index.html").read_text(encoding="utf-8"):
     fail("index.html: privacy policy link missing from the footer")
+if not (ROOT / "privacy.html").exists():
+    fail("privacy.html: missing; /privacy must describe Ads measurement on this site")
+else:
+    privacy = (ROOT / "privacy.html").read_text(encoding="utf-8")
+    for needle, msg in [
+        ("Google Ads", "must name the Google Ads tag"),
+        ("booking", "must mention booking conversion events"),
+        ("call", "must mention call conversion events"),
+        ("HubSpot", "must mention HubSpot booking"),
+        ("does not use Google Ads enhanced conversions",
+         "must say enhanced conversions are not used"),
+        ("does not send Google a hashed email address or phone number",
+         "must say hashed email/phone are not sent to Google"),
+        ("data-consent='accept'", "must let visitors change ads consent"),
+        ("data-consent='reject'", "must let visitors withdraw ads consent"),
+    ]:
+        if needle not in privacy:
+            fail(f"privacy.html: {msg}")
 # Header hardening (2026-12-23): keep COOP, form-action and HTTPS upgrade.
 _hdr = headers_file.read_text(encoding="utf-8")
 for need in ("Cross-Origin-Opener-Policy: same-origin", "form-action 'self'", "upgrade-insecure-requests"):
@@ -365,8 +383,25 @@ BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minut
 index = (ROOT / "index.html").read_text(encoding="utf-8")
 if BOOKING not in index:
     fail(f"index.html: booking link {BOOKING} missing")
-if "tel:+18448881040" not in index:
+if "tel:+19044200100" not in index:
     fail("index.html: click-to-call link missing")
+if '"telephone": "+1-904-420-0100"' not in index:
+    fail("index.html: ProfessionalService telephone must be +1-904-420-0100")
+TEL_HREF_RE = re.compile(r"""href\s*=\s*["'](tel:[^"']+)["']""", re.I)
+TEL_ANCHOR_RE = re.compile(r"<a\b([^>]*href\s*=\s*[\"']tel:[^\"']+[\"'][^>]*)>", re.I)
+for p in sorted(ROOT.glob("*.html")):
+    page = p.read_text(encoding="utf-8")
+    if "844-888-1040" in page or "18448881040" in page:
+        fail(f"{p.name}: old ads phone number still present")
+    hrefs = TEL_HREF_RE.findall(page)
+    if not hrefs:
+        fail(f"{p.name}: no tel: link")
+    for href in hrefs:
+        if href != "tel:+19044200100":
+            fail(f"{p.name}: tel link {href} is not tel:+19044200100")
+    for attrs in TEL_ANCHOR_RE.findall(page):
+        if not re.search(r"""data-conversion\s*=\s*["']call["']""", attrs):
+            fail(f"{p.name}: tel link missing data-conversion='call'")
 if "not affiliated with" not in index:
     fail("index.html: Department of Revenue non-affiliation statement missing")
 for f in text_files():

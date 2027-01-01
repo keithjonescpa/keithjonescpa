@@ -122,6 +122,7 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible{ outline:3px solid va
 .btn-ghost{ border:2px solid rgba(255,255,255,.75); color:var(--color-text-on-brand); }
 .btn-ghost:hover{ background:rgba(255,255,255,.1); }
 .btn-ghost-dark{ border:2px solid var(--color-text-on-brand); color:var(--color-text-on-brand); }
+.btn-outline{ border:2px solid var(--color-text); color:var(--color-text); background:transparent; }
 .cta-row{ display:flex; gap:12px; flex-wrap:wrap; }
 
 /* Hero */
@@ -197,6 +198,15 @@ main{ display:block; }
 .review-name{ font-weight:700; }
 .review-src{ color:var(--color-text-muted); }
 
+/* Consent banner: shown for EEA/UK/CH and unknown country until a choice is stored. */
+.consent-banner{ position:fixed; left:12px; right:12px; bottom:12px; z-index:40; max-width:640px; margin:0 auto; padding:16px 18px; background:var(--color-surface); color:var(--color-text); border:1px solid var(--color-border); border-top:4px solid var(--color-rule); border-radius:var(--radius); box-shadow:0 8px 24px rgba(16,24,39,.18); }
+.consent-banner[hidden]{ display:none; }
+.consent-banner p{ margin:0 0 10px; }
+.consent-banner-actions{ display:flex; gap:10px; flex-wrap:wrap; }
+.consent-banner .btn-outline{ border-color:var(--color-text); color:var(--color-text); }
+.privacy-copy{ max-width:760px; }
+.privacy-copy h2{ margin-top:28px; }
+
 /* Mobile quick-contact bar */
 .mobile-bar{ display:none; }
 
@@ -216,6 +226,7 @@ main{ display:block; }
   .mobile-bar .btn{ flex:1; padding:12px; }
   .mobile-bar .btn-ghost-dark{ flex:0 0 32%; }
   body{ padding-bottom:72px; }
+  .consent-banner{ bottom:84px; }
 }
 
 @media (prefers-reduced-motion: reduce){

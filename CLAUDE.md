@@ -37,7 +37,8 @@ wrong fact.
   than authority; never as the master tagline.
 - Trademark typography: never place a comma immediately after ™. List
   marks one per line rather than comma-separated. CI enforces this.
-- Phone: 844-888-1040
+- Phone: 904-420-0100 on this ads landing page (Keith, 2027-01-01). The main
+  keithjones.cpa site keeps 844-888-1040.
 - Contact email: keith@keithjones.cpa (confirmed by Keith 2026-07-07)
 - Canonical domain for THIS SITE: **https://fdor.keithjones.cpa**
   (decided 2026-07-16). The apex https://keithjones.cpa serves Keith's
@@ -93,7 +94,12 @@ wrong fact.
   and sends conversions for booking and call clicks once their labels are
   filled in `ADS_CONVERSIONS`. The CSP in `_headers` is widened to Google's
   ad-tag hosts only (no Analytics, no inline script); CI enforces that host
-  list. The footer links the firm privacy policy at
+  list. 2027-01-01: CSP also allows `https://ad.doubleclick.net` because the
+  live tag calls that host. Consent Mode honors Global Privacy Control,
+  denies ads by default in the EEA/UK/CH and when country is unknown, and
+  keeps US conversion measurement on with ad_personalization denied. The
+  footer links this site's privacy page at `/privacy`, which states that
+  enhanced conversions are not used. The firm-wide policy remains at
   https://keithjones.cpa/privacy-policy.
 - 2026-12-23 (Claude Code session, under Keith's "use best business
   practices" instruction): Cloudflare Web Analytics is allowed on this page
