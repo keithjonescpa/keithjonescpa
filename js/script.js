@@ -148,7 +148,12 @@
   function chooseConsent(ads) {
     var country = window.__FDOR_CONSENT__ && window.__FDOR_CONSENT__.country;
     if (gpcOn()) {
-      // GPC keeps ads denied. Do not persist a rejection from an Allow click.
+      // GPC keeps ads denied. An Allow click must not be stored as a rejection.
+      // A Reject click is an explicit withdrawal and must survive after GPC is off.
+      if (!ads) {
+        pageChoice = false;
+        writeStored(false);
+      }
       applyConsent(deniedState(country, 'gpc'));
       hideBanner();
       return;
