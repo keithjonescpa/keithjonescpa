@@ -54,6 +54,7 @@
   var consentReady = false;
   var pendingReady = [];
   var tagStarted = false;
+  var pageChoice = null;
 
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { window.dataLayer.push(arguments); };
@@ -145,9 +146,15 @@
   }
 
   function chooseConsent(ads) {
-    if (gpcOn()) ads = false;
-    writeStored(ads);
     var country = window.__FDOR_CONSENT__ && window.__FDOR_CONSENT__.country;
+    if (gpcOn()) {
+      // GPC keeps ads denied. Do not persist a rejection from an Allow click.
+      applyConsent(deniedState(country, 'gpc'));
+      hideBanner();
+      return;
+    }
+    pageChoice = !!ads;
+    writeStored(ads);
     applyConsent(ads ? grantedState(country) : deniedState(country, 'rejected'));
     hideBanner();
   }
@@ -225,10 +232,8 @@
     ad_user_data: 'denied',
     ad_personalization: 'denied',
     analytics_storage: 'denied',
-    wait_for_update: 500
+    wait_for_update: 1000
   });
-  // Load the tag immediately so a booking click is not waiting on country lookup.
-  startTag();
 
   function finishConsent(country) {
     country = normalizeCountry(country);
@@ -236,6 +241,8 @@
     var state;
     if (gpcOn()) {
       state = deniedState(country, 'gpc');
+    } else if (pageChoice !== null) {
+      state = pageChoice ? grantedState(country) : deniedState(country, 'rejected');
     } else if (stored) {
       state = stored.ads ? grantedState(country) : deniedState(country, 'rejected');
     } else if (!country) {
@@ -254,9 +261,13 @@
     markConsentReady();
   }
 
-  if (gpcOn()) {
+  // Apply GPC or a stored choice before the tag config so the first hit is not
+  // stuck on the denied default. Country lookup still runs for regional banners.
+  if (gpcOn() || readStored()) {
     finishConsent('');
-  } else {
+  }
+  startTag();
+  if (!gpcOn()) {
     readCountry(finishConsent);
   }
 
@@ -282,7 +293,8 @@
       var leavesPage = el.hasAttribute('data-booking') && !el.target &&
         !(event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0);
       if (!leavesPage) {
-        whenConsentReady(function () { sendConversion(sendTo); });
+        // Call links open the dialer immediately, so send the beacon now.
+        sendConversion(sendTo);
         return;
       }
       event.preventDefault();
