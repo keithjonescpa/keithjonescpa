@@ -303,7 +303,7 @@ else:
 ALLOWED_CSP_HOSTS = {
     "https://www.googletagmanager.com", "https://www.googleadservices.com",
     "https://googleads.g.doubleclick.net", "https://www.google.com",
-    "https://td.doubleclick.net",
+    "https://ad.doubleclick.net", "https://td.doubleclick.net",
     # Cloudflare Web Analytics beacon (2026-12-23); script-src only.
     "https://static.cloudflareinsights.com",
 }
@@ -321,10 +321,25 @@ else:
         if tok.startswith(("http:", "https:")) and tok not in ALLOWED_CSP_HOSTS:
             fail(f"_headers: CSP host {tok} is not an approved Google Ads tag host")
 
-# Google Ads destinations need a reachable privacy policy; the footer links
-# the firm's policy on the apex site (2026-12-22).
-if "https://keithjones.cpa/privacy-policy" not in (ROOT / "index.html").read_text(encoding="utf-8"):
+# Google Ads destinations need a reachable privacy policy. This landing page
+# links its own /privacy page, which describes the Ads tag actually loaded here.
+if "href='/privacy'" not in (ROOT / "index.html").read_text(encoding="utf-8"):
     fail("index.html: privacy policy link missing from the footer")
+if not (ROOT / "privacy.html").exists():
+    fail("privacy.html: missing; /privacy must describe Ads measurement on this site")
+else:
+    privacy = (ROOT / "privacy.html").read_text(encoding="utf-8")
+    for needle, msg in [
+        ("Google Ads", "must name the Google Ads tag"),
+        ("booking", "must mention booking conversion events"),
+        ("call", "must mention call conversion events"),
+        ("HubSpot", "must mention HubSpot booking"),
+        ("enhanced conversions", "must say enhanced conversions are not used"),
+    ]:
+        if needle not in privacy:
+            fail(f"privacy.html: {msg}")
+    if "hashed" in privacy.lower() and "does not" not in privacy.lower() and "do not" not in privacy.lower():
+        fail("privacy.html: hashed email/phone sharing must be denied if mentioned")
 # Header hardening (2026-12-23): keep COOP, form-action and HTTPS upgrade.
 _hdr = headers_file.read_text(encoding="utf-8")
 for need in ("Cross-Origin-Opener-Policy: same-origin", "form-action 'self'", "upgrade-insecure-requests"):

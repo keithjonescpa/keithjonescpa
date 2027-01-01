@@ -39,15 +39,196 @@
     call: 'Jq1LCPDh5dkdEOiOzsED'
   };
 
-  if (GOOGLE_TAG_ID) {
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
+  // Consent Mode. Mirrors keithjones.cpa: EEA/UK/CH and unknown country start
+  // denied and see a banner; GPC denies ads. US visitors keep conversion
+  // measurement (ad_storage / ad_user_data) with ad_personalization denied.
+  var OPT_IN_REGIONS = [
+    'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
+    'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK',
+    'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH',
+    'AX', 'GF', 'GP', 'MQ', 'RE', 'YT', 'MF'
+  ];
+  var CONSENT_KEY = 'fdor-consent';
+  var EXPIRY_MS = 365 * 24 * 60 * 60 * 1000;
+
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+
+  function gpcOn() {
+    return navigator.globalPrivacyControl === true;
+  }
+
+  function readStored() {
+    try {
+      var raw = localStorage.getItem(CONSENT_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !isFinite(parsed.timestamp)) return null;
+      if (Date.now() >= parsed.timestamp + EXPIRY_MS) return null;
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeStored(ads) {
+    try {
+      localStorage.setItem(CONSENT_KEY, JSON.stringify({
+        ads: !!ads,
+        timestamp: Date.now()
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function isOptInRegion(country) {
+    return OPT_IN_REGIONS.indexOf(country) !== -1;
+  }
+
+  function applyConsent(state) {
+    window.gtag('consent', 'update', {
+      ad_storage: state.ad_storage,
+      ad_user_data: state.ad_user_data,
+      ad_personalization: state.ad_personalization,
+      analytics_storage: state.analytics_storage
+    });
+    window.__FDOR_CONSENT__ = state;
+  }
+
+  function deniedState(country, reason) {
+    return {
+      country: country || '',
+      reason: reason,
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'denied',
+      banner: reason === 'opt-in' || reason === 'unknown'
+    };
+  }
+
+  function usState(country) {
+    return {
+      country: country,
+      reason: 'us-default',
+      ad_storage: 'granted',
+      ad_user_data: 'granted',
+      ad_personalization: 'denied',
+      analytics_storage: 'granted',
+      banner: false
+    };
+  }
+
+  function grantedState(country) {
+    return {
+      country: country || '',
+      reason: 'accepted',
+      ad_storage: 'granted',
+      ad_user_data: 'granted',
+      ad_personalization: 'denied',
+      analytics_storage: 'granted',
+      banner: false
+    };
+  }
+
+  function hideBanner() {
+    var banner = document.getElementById('consent-banner');
+    if (banner) banner.hidden = true;
+  }
+
+  function showBanner() {
+    if (document.getElementById('consent-banner')) {
+      document.getElementById('consent-banner').hidden = false;
+      return;
+    }
+    var banner = document.createElement('div');
+    banner.id = 'consent-banner';
+    banner.className = 'consent-banner';
+    banner.setAttribute('role', 'dialog');
+    banner.setAttribute('aria-labelledby', 'consent-banner-title');
+    banner.innerHTML = '<p id="consent-banner-title">This page uses Google Ads measurement.</p>' +
+      '<p>Accept to allow ads cookies for conversion measurement. Reject to keep ads storage off. ' +
+      '<a href="/privacy">Privacy policy</a></p>' +
+      '<div class="consent-banner-actions">' +
+      '<button type="button" class="btn btn-gold" data-consent="accept">Accept</button>' +
+      '<button type="button" class="btn btn-ghost-dark" data-consent="reject">Reject</button>' +
+      '</div>';
+    document.body.appendChild(banner);
+    banner.addEventListener('click', function (event) {
+      var choice = event.target && event.target.getAttribute('data-consent');
+      if (!choice) return;
+      var ads = choice === 'accept';
+      writeStored(ads);
+      applyConsent(ads ? grantedState(window.__FDOR_CONSENT__ && window.__FDOR_CONSENT__.country) : deniedState(window.__FDOR_CONSENT__ && window.__FDOR_CONSENT__.country, 'rejected'));
+      hideBanner();
+    });
+  }
+
+  function readCountry(callback) {
+    var done = false;
+    var finish = function (country) {
+      if (done) return;
+      done = true;
+      callback(country || '');
+    };
+    setTimeout(function () { finish(''); }, 800);
+    try {
+      fetch('/cdn-cgi/trace', { credentials: 'same-origin' }).then(function (res) {
+        return res.ok ? res.text() : '';
+      }).then(function (text) {
+        var match = /(?:^|\n)loc=([A-Za-z]{2})(?:\n|$)/.exec(text || '');
+        finish(match ? match[1].toUpperCase() : '');
+      }).catch(function () { finish(''); });
+    } catch (e) {
+      finish('');
+    }
+  }
+
+  function startTag() {
+    if (!GOOGLE_TAG_ID) return;
     window.gtag('js', new Date());
     window.gtag('config', GOOGLE_TAG_ID);
     var tag = document.createElement('script');
     tag.async = true;
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GOOGLE_TAG_ID);
     document.head.appendChild(tag);
+  }
+
+  // Defaults denied before config, including when GPC is on.
+  window.gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    wait_for_update: 500
+  });
+
+  function finishConsent(country) {
+    var stored = readStored();
+    var state;
+    if (gpcOn()) {
+      state = deniedState(country, 'gpc');
+    } else if (stored) {
+      state = stored.ads ? grantedState(country) : deniedState(country, 'rejected');
+    } else if (!country) {
+      state = deniedState('', 'unknown');
+    } else if (isOptInRegion(country)) {
+      state = deniedState(country, 'opt-in');
+    } else if (country === 'US') {
+      state = usState(country);
+    } else {
+      // Other known non-opt-in countries follow the US measurement default.
+      state = usState(country);
+    }
+    applyConsent(state);
+    if (state.banner && !gpcOn()) showBanner();
+    else hideBanner();
+    startTag();
+  }
+
+  if (gpcOn()) {
+    finishConsent('');
+  } else {
+    readCountry(finishConsent);
   }
 
   // 3. Record a conversion when a booking or call link is clicked.
