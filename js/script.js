@@ -35,8 +35,8 @@
   // Tag setup > Use Google tag > "send_to": 'AW-942901096/<label>'). Paste only
   // the part after the slash. Empty means that click records nothing.
   var ADS_CONVERSIONS = {
-    book: '',
-    call: ''
+    book: 'J0AECO3h5dkdEOiOzsED',
+    call: 'Jq1LCPDh5dkdEOiOzsED'
   };
 
   if (GOOGLE_TAG_ID) {
