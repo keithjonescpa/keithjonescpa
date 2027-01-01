@@ -334,12 +334,15 @@ else:
         ("booking", "must mention booking conversion events"),
         ("call", "must mention call conversion events"),
         ("HubSpot", "must mention HubSpot booking"),
-        ("enhanced conversions", "must say enhanced conversions are not used"),
+        ("does not use Google Ads enhanced conversions",
+         "must say enhanced conversions are not used"),
+        ("does not send Google a hashed email address or phone number",
+         "must say hashed email/phone are not sent to Google"),
+        ("data-consent='accept'", "must let visitors change ads consent"),
+        ("data-consent='reject'", "must let visitors withdraw ads consent"),
     ]:
         if needle not in privacy:
             fail(f"privacy.html: {msg}")
-    if "hashed" in privacy.lower() and "does not" not in privacy.lower() and "do not" not in privacy.lower():
-        fail("privacy.html: hashed email/phone sharing must be denied if mentioned")
 # Header hardening (2026-12-23): keep COOP, form-action and HTTPS upgrade.
 _hdr = headers_file.read_text(encoding="utf-8")
 for need in ("Cross-Origin-Opener-Policy: same-origin", "form-action 'self'", "upgrade-insecure-requests"):
