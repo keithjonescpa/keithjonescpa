@@ -48,8 +48,12 @@
     'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH',
     'AX', 'GF', 'GP', 'MQ', 'RE', 'YT', 'MF'
   ];
+  var UNKNOWN_COUNTRY = { XX: true, T1: true, A1: true, A2: true, O1: true };
   var CONSENT_KEY = 'fdor-consent';
   var EXPIRY_MS = 365 * 24 * 60 * 60 * 1000;
+  var consentReady = false;
+  var pendingReady = [];
+  var tagStarted = false;
 
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { window.dataLayer.push(arguments); };
@@ -82,6 +86,11 @@
 
   function isOptInRegion(country) {
     return OPT_IN_REGIONS.indexOf(country) !== -1;
+  }
+
+  function normalizeCountry(country) {
+    if (!country || UNKNOWN_COUNTRY[country]) return '';
+    return country;
   }
 
   function applyConsent(state) {
@@ -135,6 +144,14 @@
     if (banner) banner.hidden = true;
   }
 
+  function chooseConsent(ads) {
+    if (gpcOn()) ads = false;
+    writeStored(ads);
+    var country = window.__FDOR_CONSENT__ && window.__FDOR_CONSENT__.country;
+    applyConsent(ads ? grantedState(country) : deniedState(country, 'rejected'));
+    hideBanner();
+  }
+
   function showBanner() {
     if (document.getElementById('consent-banner')) {
       document.getElementById('consent-banner').hidden = false;
@@ -150,25 +167,23 @@
       '<a href="/privacy">Privacy policy</a></p>' +
       '<div class="consent-banner-actions">' +
       '<button type="button" class="btn btn-gold" data-consent="accept">Accept</button>' +
-      '<button type="button" class="btn btn-ghost-dark" data-consent="reject">Reject</button>' +
+      '<button type="button" class="btn btn-outline" data-consent="reject">Reject</button>' +
       '</div>';
     document.body.appendChild(banner);
-    banner.addEventListener('click', function (event) {
-      var choice = event.target && event.target.getAttribute('data-consent');
-      if (!choice) return;
-      var ads = choice === 'accept';
-      writeStored(ads);
-      applyConsent(ads ? grantedState(window.__FDOR_CONSENT__ && window.__FDOR_CONSENT__.country) : deniedState(window.__FDOR_CONSENT__ && window.__FDOR_CONSENT__.country, 'rejected'));
-      hideBanner();
-    });
   }
+
+  document.addEventListener('click', function (event) {
+    var choice = event.target && event.target.getAttribute && event.target.getAttribute('data-consent');
+    if (!choice) return;
+    chooseConsent(choice === 'accept');
+  });
 
   function readCountry(callback) {
     var done = false;
     var finish = function (country) {
       if (done) return;
       done = true;
-      callback(country || '');
+      callback(normalizeCountry(country || ''));
     };
     setTimeout(function () { finish(''); }, 800);
     try {
@@ -184,13 +199,24 @@
   }
 
   function startTag() {
-    if (!GOOGLE_TAG_ID) return;
+    if (!GOOGLE_TAG_ID || tagStarted) return;
+    tagStarted = true;
     window.gtag('js', new Date());
     window.gtag('config', GOOGLE_TAG_ID);
     var tag = document.createElement('script');
     tag.async = true;
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GOOGLE_TAG_ID);
     document.head.appendChild(tag);
+  }
+
+  function markConsentReady() {
+    consentReady = true;
+    pendingReady.splice(0).forEach(function (cb) { cb(); });
+  }
+
+  function whenConsentReady(cb) {
+    if (consentReady) cb();
+    else pendingReady.push(cb);
   }
 
   // Defaults denied before config, including when GPC is on.
@@ -201,8 +227,11 @@
     analytics_storage: 'denied',
     wait_for_update: 500
   });
+  // Load the tag immediately so a booking click is not waiting on country lookup.
+  startTag();
 
   function finishConsent(country) {
+    country = normalizeCountry(country);
     var stored = readStored();
     var state;
     if (gpcOn()) {
@@ -216,13 +245,13 @@
     } else if (country === 'US') {
       state = usState(country);
     } else {
-      // Other known non-opt-in countries follow the US measurement default.
-      state = usState(country);
+      // Known countries outside the US stay denied until the visitor chooses.
+      state = deniedState(country, 'unknown');
     }
     applyConsent(state);
     if (state.banner && !gpcOn()) showBanner();
     else hideBanner();
-    startTag();
+    markConsentReady();
   }
 
   if (gpcOn()) {
@@ -231,10 +260,20 @@
     readCountry(finishConsent);
   }
 
+  function sendConversion(sendTo, done) {
+    try {
+      var payload = { send_to: sendTo, transport_type: 'beacon' };
+      if (done) payload.event_callback = done;
+      window.gtag('event', 'conversion', payload);
+    } catch (e) {
+      if (done) done();
+    }
+  }
+
   // 3. Record a conversion when a booking or call link is clicked.
-  // The booking link leaves the page, so the browser could cancel the hit;
-  // hold navigation until Google confirms, or 800 ms at most. Clicks that open
-  // a new tab (Ctrl/Cmd/Shift/middle click) are recorded without being held.
+  // Wait until consent is applied, then hold booking navigation until Google
+  // confirms or 800 ms at most. Clicks that open a new tab are recorded
+  // without being held.
   document.querySelectorAll('[data-conversion]').forEach(function (el) {
     el.addEventListener('click', function (event) {
       var label = ADS_CONVERSIONS[el.getAttribute('data-conversion')];
@@ -242,21 +281,21 @@
       var sendTo = GOOGLE_TAG_ID + '/' + label;
       var leavesPage = el.hasAttribute('data-booking') && !el.target &&
         !(event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0);
-      // A tag error must never stop the visitor from booking or calling.
       if (!leavesPage) {
-        try {
-          window.gtag('event', 'conversion', { send_to: sendTo, transport_type: 'beacon' });
-        } catch (e) { /* ignore */ }
+        whenConsentReady(function () { sendConversion(sendTo); });
         return;
       }
       event.preventDefault();
       var href = el.href;
-      var done = false;
-      var go = function () { if (!done) { done = true; window.location.href = href; } };
-      setTimeout(go, 800);
-      try {
-        window.gtag('event', 'conversion', { send_to: sendTo, transport_type: 'beacon', event_callback: go });
-      } catch (e) { go(); }
+      var navigated = false;
+      var go = function () { if (!navigated) { navigated = true; window.location.href = href; } };
+      whenConsentReady(function () {
+        setTimeout(go, 800);
+        sendConversion(sendTo, go);
+      });
+      // Consent lookup is capped at 800 ms; never trap the visitor past that
+      // plus the original conversion hold.
+      setTimeout(go, 2000);
     });
   });
 })();
