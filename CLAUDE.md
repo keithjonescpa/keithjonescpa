@@ -37,7 +37,8 @@ wrong fact.
   than authority; never as the master tagline.
 - Trademark typography: never place a comma immediately after ™. List
   marks one per line rather than comma-separated. CI enforces this.
-- Phone: 844-888-1040
+- Phone: 904-420-0100 on this ads landing page (Keith, 2027-01-01). The main
+  keithjones.cpa site keeps 844-888-1040.
 - Contact email: keith@keithjones.cpa (confirmed by Keith 2026-07-07)
 - Canonical domain for THIS SITE: **https://fdor.keithjones.cpa**
   (decided 2026-07-16). The apex https://keithjones.cpa serves Keith's

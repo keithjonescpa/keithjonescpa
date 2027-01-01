@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 LICENSE = "AC0028367"
 FIRM_LICENSE = "AD0016958"
-PHONE = "844-888-1040"
+PHONE = "904-420-0100"
 DOMAIN = "https://fdor.keithjones.cpa"
 EMAIL = "keith@keithjones.cpa"
 DISCLAIMER = "not a guarantee"
@@ -383,8 +383,25 @@ BOOKING = "https://keithjones.cpa/meetings/keith-jones-cpa/fl-sales-tax-20-minut
 index = (ROOT / "index.html").read_text(encoding="utf-8")
 if BOOKING not in index:
     fail(f"index.html: booking link {BOOKING} missing")
-if "tel:+18448881040" not in index:
+if "tel:+19044200100" not in index:
     fail("index.html: click-to-call link missing")
+if '"telephone": "+1-904-420-0100"' not in index:
+    fail("index.html: ProfessionalService telephone must be +1-904-420-0100")
+TEL_HREF_RE = re.compile(r"""href\s*=\s*["'](tel:[^"']+)["']""", re.I)
+TEL_ANCHOR_RE = re.compile(r"<a\b([^>]*href\s*=\s*[\"']tel:[^\"']+[\"'][^>]*)>", re.I)
+for p in sorted(ROOT.glob("*.html")):
+    page = p.read_text(encoding="utf-8")
+    if "844-888-1040" in page or "18448881040" in page:
+        fail(f"{p.name}: old ads phone number still present")
+    hrefs = TEL_HREF_RE.findall(page)
+    if not hrefs:
+        fail(f"{p.name}: no tel: link")
+    for href in hrefs:
+        if href != "tel:+19044200100":
+            fail(f"{p.name}: tel link {href} is not tel:+19044200100")
+    for attrs in TEL_ANCHOR_RE.findall(page):
+        if not re.search(r"""data-conversion\s*=\s*["']call["']""", attrs):
+            fail(f"{p.name}: tel link missing data-conversion='call'")
 if "not affiliated with" not in index:
     fail("index.html: Department of Revenue non-affiliation statement missing")
 for f in text_files():
