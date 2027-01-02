@@ -340,6 +340,14 @@ else:
          "must say hashed email/phone are not sent to Google"),
         ("data-consent='accept'", "must let visitors change ads consent"),
         ("data-consent='reject'", "must let visitors withdraw ads consent"),
+        ("Calls to our phone lines, including (904) 420-0100, may be recorded for quality and recordkeeping.",
+         "must disclose call recording"),
+        ("Callers hear a spoken notice at the start of the call (s. 934.03, F.S.).",
+         "must state the spoken call-recording notice"),
+        ("Our phone service provider processes call data on our behalf.",
+         "must say the phone provider processes call data"),
+        ("Recordings are retained as long as needed for the engagement and our professional recordkeeping obligations.",
+         "must state call-recording retention"),
     ]:
         if needle not in privacy:
             fail(f"privacy.html: {msg}")
@@ -404,6 +412,39 @@ for p in sorted(ROOT.glob("*.html")):
             fail(f"{p.name}: tel link missing data-conversion='call'")
 if "not affiliated with" not in index:
     fail("index.html: Department of Revenue non-affiliation statement missing")
+COURT_NOTE = "Circuit court actions must be filed by a Florida-licensed attorney; we track the deadline and coordinate with your tax counsel if court litigation is required."
+CONFIDENTIAL_NOTE = "Handled privately under CPA confidentiality standards; not attorney-client privileged. Consult criminal tax counsel first if potential criminal exposure exists."
+if "Private Florida CPA firm — not affiliated with FDOR" not in index:
+    fail("index.html: hero must say the firm is private and not affiliated with FDOR")
+confidential_claims = list(re.finditer(r"Confidential, no obligation\.", index))
+if not confidential_claims:
+    fail("index.html: 'Confidential, no obligation.' missing")
+for claim in confidential_claims:
+    after = index[claim.end():]
+    if not re.match(r"\s*" + re.escape(CONFIDENTIAL_NOTE), after):
+        fail("index.html: each 'Confidential, no obligation.' must be followed by the CPA confidentiality note")
+if index.count(COURT_NOTE) < 1:
+    fail("index.html: circuit-court attorney note missing")
+court_paras = []
+for para in re.findall(r"<p\b[^>]*>.*?</p>", index, re.S):
+    text = re.sub(r"<[^>]+>", "", para)
+    if "court challenge" in text.lower():
+        court_paras.append(text)
+        if COURT_NOTE not in text:
+            fail("index.html: the court-challenge paragraph must carry the circuit-court attorney note")
+    # The required note itself says the firm coordinates with tax counsel.
+    # Any other claim that Keith or the firm files or handles court work is barred.
+    remainder = text.replace(COURT_NOTE, " ")
+    if re.search(
+        r"\b(?:Keith|we|the firm)\b.{0,80}\b(?:files?|filed|filing|handles?|handled|handling)\b.{0,80}\b(?:court|litigation|circuit)\b",
+        remainder,
+        re.I | re.S,
+    ):
+        fail("index.html: a paragraph claims Keith or the firm files or handles court litigation")
+if not court_paras:
+    fail("index.html: court-challenge paragraph missing")
+if "informal protest and administrative appeal where warranted" not in index:
+    fail("index.html: services step must say informal protest and administrative appeal")
 for f in text_files():
     if "mailto:" in f.read_text(encoding="utf-8") and f.suffix in (".html", ".js"):
         fail(f"{f.name}: mailto link/form present; prospects must not be invited to email matter facts")
