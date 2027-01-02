@@ -111,6 +111,18 @@ wrong fact.
   page they log one blocked inline script, because they need a per-request
   CSP nonce that a static site cannot issue. That console error is expected
   and harmless; do not add 'unsafe-inline' to silence it.
+- 2027-01-02 (attorney-CPA compliance review, relayed for this landing
+  page): wherever the page discusses circuit court or appeals, it states
+  "Circuit court actions must be filed by a Florida-licensed attorney; we
+  track the deadline and coordinate with your tax counsel if court
+  litigation is required." Every "Confidential, no obligation." is followed
+  by "Handled privately under CPA confidentiality standards; not
+  attorney-client privileged. Consult criminal tax counsel first if
+  potential criminal exposure exists." The hero carries the small line
+  "Private Florida CPA firm — not affiliated with FDOR". `/privacy`
+  discloses that calls, including (904) 420-0100, may be recorded, that
+  callers hear a spoken notice (s. 934.03, F.S.), that the phone provider
+  processes call data, and the retention period. CI enforces these strings.
 - Any results claim ($15M+, 70%+, case counts) must carry the
   no-guarantee disclaimer ("Past results are not a guarantee of future
   outcomes.").

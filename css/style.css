@@ -130,7 +130,8 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible{ outline:3px solid va
 .hero-inner{ max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1.5fr 1fr; gap:40px; align-items:center; }
 .eyebrow{ color:var(--gold-on-teal); text-transform:uppercase; letter-spacing:.1em; font-size:13px; font-weight:700; margin-bottom:14px; }
 .hero-copy{ min-width:0; }
-.lead{ font-size:18px; color:var(--color-hero-muted); max-width:640px; margin-bottom:24px; }
+.lead{ font-size:18px; color:var(--color-hero-muted); max-width:640px; margin-bottom:12px; }
+.hero-firm{ font-size:13px; color:var(--color-hero-muted); max-width:640px; margin:0 0 24px; }
 .hero-note{ font-size:14px; color:var(--color-hero-muted); margin-top:14px; }
 .notice-card{ background:var(--color-surface); color:var(--color-text); border-radius:var(--radius); padding:24px; border-top:5px solid var(--color-rule); }
 .notice-card h2{ font-size:22px; }
