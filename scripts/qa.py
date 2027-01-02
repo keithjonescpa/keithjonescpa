@@ -416,10 +416,13 @@ COURT_NOTE = "Circuit court actions must be filed by a Florida-licensed attorney
 CONFIDENTIAL_NOTE = "Handled privately under CPA confidentiality standards; not attorney-client privileged. Consult criminal tax counsel first if potential criminal exposure exists."
 if "Private Florida CPA firm — not affiliated with FDOR" not in index:
     fail("index.html: hero must say the firm is private and not affiliated with FDOR")
-if index.count("Confidential, no obligation.") != index.count(CONFIDENTIAL_NOTE):
-    fail("index.html: every 'Confidential, no obligation.' needs the CPA confidentiality note")
-if CONFIDENTIAL_NOTE not in index:
-    fail("index.html: CPA confidentiality note missing")
+confidential_claims = list(re.finditer(r"Confidential, no obligation\.", index))
+if not confidential_claims:
+    fail("index.html: 'Confidential, no obligation.' missing")
+for claim in confidential_claims:
+    after = index[claim.end():]
+    if not re.match(r"\s*" + re.escape(CONFIDENTIAL_NOTE), after):
+        fail("index.html: each 'Confidential, no obligation.' must be followed by the CPA confidentiality note")
 if index.count(COURT_NOTE) < 1:
     fail("index.html: circuit-court attorney note missing")
 court_paras = []
