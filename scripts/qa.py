@@ -420,10 +420,28 @@ if index.count("Confidential, no obligation.") != index.count(CONFIDENTIAL_NOTE)
     fail("index.html: every 'Confidential, no obligation.' needs the CPA confidentiality note")
 if CONFIDENTIAL_NOTE not in index:
     fail("index.html: CPA confidentiality note missing")
+if index.count(COURT_NOTE) < 1:
+    fail("index.html: circuit-court attorney note missing")
+court_paras = []
 for para in re.findall(r"<p\b[^>]*>.*?</p>", index, re.S):
     text = re.sub(r"<[^>]+>", "", para)
-    if re.search(r"appeal|court", text, re.I) and COURT_NOTE not in text:
-        fail("index.html: a paragraph about appeals or court is missing the circuit-court attorney note")
+    if "court challenge" in text.lower():
+        court_paras.append(text)
+        if COURT_NOTE not in text:
+            fail("index.html: the court-challenge paragraph must carry the circuit-court attorney note")
+    # The required note itself says the firm coordinates with tax counsel.
+    # Any other claim that Keith or the firm files or handles court work is barred.
+    remainder = text.replace(COURT_NOTE, " ")
+    if re.search(
+        r"\b(?:Keith|we|the firm)\b.{0,80}\b(?:files?|filed|filing|handles?|handled|handling)\b.{0,80}\b(?:court|litigation|circuit)\b",
+        remainder,
+        re.I | re.S,
+    ):
+        fail("index.html: a paragraph claims Keith or the firm files or handles court litigation")
+if not court_paras:
+    fail("index.html: court-challenge paragraph missing")
+if "informal protest and administrative appeal where warranted" not in index:
+    fail("index.html: services step must say informal protest and administrative appeal")
 for f in text_files():
     if "mailto:" in f.read_text(encoding="utf-8") and f.suffix in (".html", ".js"):
         fail(f"{f.name}: mailto link/form present; prospects must not be invited to email matter facts")

@@ -111,11 +111,15 @@ wrong fact.
   page they log one blocked inline script, because they need a per-request
   CSP nonce that a static site cannot issue. That console error is expected
   and harmless; do not add 'unsafe-inline' to silence it.
-- 2027-01-02 (attorney-CPA compliance review, relayed for this landing
-  page): wherever the page discusses circuit court or appeals, it states
-  "Circuit court actions must be filed by a Florida-licensed attorney; we
-  track the deadline and coordinate with your tax counsel if court
-  litigation is required." Every "Confidential, no obligation." is followed
+- 2027-01-01 (attorney-CPA compliance review, relayed for this landing
+  page; QA the same day): the circuit-court note appears once, on the
+  paragraph about the 60-day court challenge after an assessment becomes
+  final: "Circuit court actions must be filed by a Florida-licensed
+  attorney; we track the deadline and coordinate with your tax counsel if
+  court litigation is required." The services step says "informal protest
+  and administrative appeal where warranted." No paragraph may claim that
+  Keith files or handles court litigation. Every "Confidential, no
+  obligation." is followed
   by "Handled privately under CPA confidentiality standards; not
   attorney-client privileged. Consult criminal tax counsel first if
   potential criminal exposure exists." The hero carries the small line
